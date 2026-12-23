@@ -1,0 +1,9 @@
+Loyal Puli 30B｜RTX 5070 Ti Laptop 12GB
+
+输入 4,097 token：解码速度中位数 7.07 → 27.01 tok/s（旧版的 3.82 倍）
+输入 40,961 token：25.7 tok/s
+
+三值权重重排为 2-bit，注意力按实际长度分块，滑窗层用环形 KV 缓存。
+
+Win11 · i9-13900HX · 32GB RAM
+AI 实现与实测：https://github.com/AIR-pixel/Puli-CUDA/blob/main/docs/article.zh-CN.md

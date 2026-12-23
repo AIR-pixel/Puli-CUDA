@@ -1,0 +1,15 @@
+.venv/
+venv*/
+Puli/
+__pycache__/
+*.py[cod]
+*.st
+*.safetensors
+*.bin
+*.log
+*.zip
+.env*
+.cache/
+.triton/
+.vscode/
+.idea/

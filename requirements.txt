@@ -1,0 +1,6 @@
+# Windows x64, CPython 3.13. Install PyTorch cu130 first (see setup.cmd).
+transformers==5.27.1
+triton-windows==3.9.0.post30
+safetensors==0.8.0
+tokenizers==0.23.3
+huggingface-hub==2.8.0

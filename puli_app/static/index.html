@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loyal Puli 30B · 本地对话</title>
+<style>
+  :root{
+    --bg:#14130f;
+    --panel:#1c1a15;
+    --panel-2:#22201a;
+    --line:rgba(233,228,216,.10);
+    --line-strong:rgba(233,228,216,.18);
+    --text:#e9e4d8;
+    --muted:#9a9284;
+    --faint:#6f685c;
+    --accent:#c8915a;
+    --accent-ink:#1a130a;
+    --user:#3a2f22;
+    --user-line:#5a4630;
+    --ok:#8fb07a;
+    --warn:#c8915a;
+    --err:#c26a55;
+    --mono:"Cascadia Code","Consolas","SFMono-Regular",monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--text);
+    font-family:"Segoe UI","Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+    font-size:15px;line-height:1.65;
+    display:flex;flex-direction:column;
+  }
+  header{
+    display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;
+    padding:14px 22px;border-bottom:1px solid var(--line);
+    background:linear-gradient(180deg,#1a1813,#14130f);
+    flex:0 0 auto;
+  }
+  .brand{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .brand h1{margin:0;font-size:17px;font-weight:600;letter-spacing:.3px}
+  .brand .sub{color:var(--muted);font-size:12.5px}
+  .status{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);white-space:nowrap}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--faint);flex:0 0 auto}
+  .dot.ok{background:var(--ok);box-shadow:0 0 0 3px rgba(143,176,122,.15)}
+  .dot.busy{background:var(--warn);animation:pulse 1s infinite}
+  @keyframes pulse{50%{opacity:.35}}
+  .btn{
+    background:var(--panel-2);color:var(--text);border:1px solid var(--line-strong);
+    border-radius:8px;padding:7px 14px;font-size:13px;cursor:pointer;font-family:inherit;
+    white-space:nowrap;transition:border-color .15s,background .15s;
+  }
+  .btn:hover{border-color:var(--accent);background:#2a261e}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+  .btn.primary:hover{background:#d6a06c}
+  .btn.danger{background:#3a211b;border-color:#6b3a2e;color:#f0c4b6}
+  .btn.danger:hover{background:#4a281f;border-color:#8a4a3a}
+
+  main{flex:1 1 auto;overflow-y:auto;padding:26px 18px 10px}
+  .thread{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+  .empty{
+    max-width:860px;margin:8vh auto 0;text-align:center;color:var(--muted);
+  }
+  .empty h2{font-size:22px;font-weight:600;color:var(--text);margin:0 0 8px}
+  .empty p{margin:0 0 26px;font-size:14px}
+  .chips{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+  .chip{
+    background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    padding:10px 14px;font-size:13.5px;color:var(--text);cursor:pointer;text-align:left;
+    transition:border-color .15s,background .15s;font-family:inherit;
+  }
+  .chip:hover{border-color:var(--accent);background:var(--panel-2)}
+
+  .msg{display:flex;gap:12px}
+  .msg.user{justify-content:flex-end}
+  .bubble{
+    max-width:88%;border-radius:12px;padding:11px 15px;
+    border:1px solid var(--line);background:var(--panel);
+    overflow-wrap:anywhere;
+  }
+  .msg.user .bubble{background:var(--user);border-color:var(--user-line);max-width:78%}
+  .role{font-size:11.5px;letter-spacing:.08em;color:var(--faint);margin-bottom:4px;text-transform:uppercase}
+  .msg.user .role{text-align:right}
+  .answer{white-space:pre-wrap}
+  .answer p{margin:0 0 .7em}
+  .answer p:last-child{margin-bottom:0}
+  .answer pre{
+    background:#100f0c;border:1px solid var(--line);border-radius:8px;
+    padding:10px 12px;overflow-x:auto;font-family:var(--mono);font-size:13px;line-height:1.5;margin:.6em 0;
+  }
+  .answer code{font-family:var(--mono);font-size:13px;background:#100f0c;padding:1px 5px;border-radius:4px;border:1px solid var(--line)}
+  .answer pre code{background:none;border:none;padding:0}
+  details.think{
+    margin:0 0 10px;border:1px solid var(--line);border-radius:8px;background:#171510;
+  }
+  details.think summary{
+    cursor:pointer;padding:7px 11px;font-size:12.5px;color:var(--muted);user-select:none;
+    list-style:none;display:flex;align-items:center;gap:8px;
+  }
+  details.think summary::-webkit-details-marker{display:none}
+  details.think summary::before{content:"▸";font-size:11px;color:var(--faint);transition:transform .15s}
+  details.think[open] summary::before{transform:rotate(90deg)}
+  details.think .body{
+    padding:2px 12px 10px;font-size:13px;color:#b9b1a1;white-space:pre-wrap;
+    border-top:1px dashed var(--line);max-height:320px;overflow-y:auto;
+  }
+  .stats{
+    margin-top:8px;font-size:11.5px;color:var(--faint);font-family:var(--mono);
+    display:flex;flex-wrap:wrap;gap:4px 14px;
+  }
+  .stats .warn{color:var(--warn)}
+  .cursor{display:inline-block;width:7px;height:15px;background:var(--accent);vertical-align:-2px;margin-left:2px;animation:pulse .9s infinite}
+
+  footer{
+    flex:0 0 auto;border-top:1px solid var(--line);
+    background:linear-gradient(0deg,#171510,#14130f);padding:12px 18px 14px;
+  }
+  .composer{max-width:860px;margin:0 auto}
+  .settings{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-bottom:10px;font-size:12.5px;color:var(--muted)}
+  .settings label{display:flex;align-items:center;gap:6px}
+  .settings select,.settings input[type=number]{
+    background:var(--panel-2);color:var(--text);border:1px solid var(--line-strong);
+    border-radius:6px;padding:4px 8px;font-size:12.5px;font-family:inherit;outline:none;
+  }
+  .settings input[type=number]{width:74px}
+  .settings input[type=checkbox]{accent-color:var(--accent)}
+  .input-row{display:flex;gap:10px;align-items:flex-end}
+  textarea{
+    flex:1 1 auto;resize:none;min-height:46px;max-height:200px;
+    background:var(--panel);color:var(--text);border:1px solid var(--line-strong);
+    border-radius:10px;padding:11px 14px;font-size:14.5px;font-family:inherit;line-height:1.5;outline:none;
+  }
+  textarea:focus{border-color:var(--accent)}
+  textarea::placeholder{color:var(--faint)}
+  .hint{max-width:860px;margin:7px auto 0;font-size:11.5px;color:var(--faint);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .toast{
+    position:fixed;left:50%;bottom:120px;transform:translateX(-50%);
+    background:#2c2118;border:1px solid var(--warn);color:#f3d9bd;border-radius:8px;
+    padding:8px 14px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;
+  }
+  .toast.show{opacity:1}
+  @media (max-width:640px){
+    header{padding:12px 14px}
+    main{padding:18px 12px 8px}
+    .bubble{max-width:100%}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>Loyal Puli 30B</h1>
+    <span class="sub">Powered by Loyal Puli 30B by <a style="color:inherit" href="https://loyal.ai" target="_blank" rel="noreferrer">Loyal</a> · 本地推理</span>
+  </div>
+  <div style="display:flex;align-items:center;gap:14px">
+    <div class="status"><span class="dot" id="dot"></span><span id="statusText">连接中…</span></div>
+    <button class="btn" id="newBtn" title="清空对话">新对话</button>
+  </div>
+</header>
+
+<main id="main">
+  <div class="empty" id="empty">
+    <h2>今天聊点什么？</h2>
+    <p>模型完全跑在这台机器上，不联网。支持思考强度切换、多轮对话和流式输出。</p>
+    <div class="chips">
+      <button class="chip">用三句话解释什么是三值量化模型。</button>
+      <button class="chip">写一个 Python 函数判断字符串是否为回文，并给出三个测试用例。</button>
+      <button class="chip">把下面这段话改得更简洁：我们本次项目的主要目标是为了能够进一步提升整体的系统运行效率。</button>
+      <button class="chip">一个水池有甲乙两根进水管，甲单独开 6 小时注满，乙单独开 4 小时注满，两管齐开需要多久？</button>
+    </div>
+  </div>
+  <div class="thread" id="thread"></div>
+</main>
+
+<footer>
+  <div class="composer">
+    <div class="settings">
+      <label title="自动按输入和生成预算选档。手动档位限制总长度，不截断历史。">上下文
+        <select id="contextLimit"><option value="0">自动</option></select>
+      </label>
+      <label>思考强度
+        <select id="strength">
+          <option value="low" selected>low</option>
+          <option value="medium">medium</option>
+          <option value="high">high</option>
+          <option value="xhigh">xhigh</option>
+        </select>
+      </label>
+      <label>最大生成
+        <input type="number" id="maxTokens" value="2048" min="64" max="16384" step="64">
+      </label>
+      <label>温度
+        <input type="number" id="temperature" value="0" min="0" max="1.5" step="0.1" title="0 = 贪心解码（官方默认）">
+      </label>
+      <label title="检测到循环时自动回退并禁止重复 token">
+        <input type="checkbox" id="loopGuard" checked> 循环修复
+      </label>
+    </div>
+    <div class="input-row">
+      <textarea id="input" rows="1" placeholder="输入消息，Enter 发送，Shift+Enter 换行"></textarea>
+      <button class="btn primary" id="sendBtn">发送</button>
+      <button class="btn danger" id="stopBtn" style="display:none">停止</button>
+    </div>
+  </div>
+  <div class="hint">
+    <span id="ctxPolicy">正在读取模型配置…</span>
+    <span id="ctxHint"></span>
+  </div>
+</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const thread = $('thread'), main = $('main'), empty = $('empty');
+const input = $('input'), sendBtn = $('sendBtn'), stopBtn = $('stopBtn');
+const dot = $('dot'), statusText = $('statusText'), toastEl = $('toast');
+
+let history = [];          // [{role:'user'|'assistant', content}]
+let session = crypto.randomUUID();
+const contextLimit = $('contextLimit');
+const tierName = n => n % 1024 === 0 ? `${n / 1024}K` : String(n);
+let serverCap = 0;
+let busy = false;
+let abortCtrl = null;
+
+function toast(msg, ms = 2600) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => toastEl.classList.remove('show'), ms);
+}
+
+function esc(s) {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+// minimal markdown: fenced code, inline code, bold, paragraphs
+function render(text) {
+  if (!text) return '';
+  const parts = [];
+  const re = /```([^\n`]*)\n?([\s\S]*?)```/g;
+  let last = 0, m;
+  while ((m = re.exec(text)) !== null) {
+    if (m.index > last) parts.push({ code: false, text: text.slice(last, m.index) });
+    parts.push({ code: true, lang: m[1].trim(), text: m[2] });
+    last = re.lastIndex;
+  }
+  if (last < text.length) parts.push({ code: false, text: text.slice(last) });
+  return parts.map(p => {
+    if (p.code) return `<pre><code>${esc(p.text.replace(/\n$/, ''))}</code></pre>`;
+    let t = esc(p.text);
+    t = t.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+    t = t.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+    return t;
+  }).join('');
+}
+
+function scrollBottom(force) {
+  const near = main.scrollHeight - main.scrollTop - main.clientHeight < 140;
+  if (force || near) main.scrollTop = main.scrollHeight;
+}
+
+function addUser(text) {
+  const el = document.createElement('div');
+  el.className = 'msg user';
+  el.innerHTML = `<div class="bubble"><div class="role">你</div><div class="answer"></div></div>`;
+  el.querySelector('.answer').textContent = text;
+  thread.appendChild(el);
+  return el;
+}
+
+function addAssistant() {
+  const el = document.createElement('div');
+  el.className = 'msg assistant';
+  el.innerHTML = `
+    <div class="bubble">
+      <div class="role">Puli</div>
+      <details class="think" style="display:none">
+        <summary>思考过程</summary>
+        <div class="body"></div>
+      </details>
+      <div class="answer"></div>
+      <div class="stats"></div>
+    </div>`;
+  thread.appendChild(el);
+  return el;
+}
+
+function setStatus(mode, text) {
+  dot.className = 'dot' + (mode ? ' ' + mode : '');
+  statusText.textContent = text;
+}
+
+function showPolicy() {
+  const n = Number(contextLimit.value);
+  $('ctxPolicy').textContent = n ? `本轮上限 ${n} token · 包含输入和生成`
+    : `按输入和生成预算自动选档 · 上限 ${tierName(serverCap)}`;
+}
+
+async function refreshStatus() {
+  try {
+    const r = await fetch('/api/status');
+    const s = await r.json();
+    if (busy) return;
+    if (s.busy) setStatus('busy', '生成中…');
+    else setStatus('ok', `就绪 · ${s.adaptive ? '自适应' : '兼容'} · ${s.graph ? 'Graph' : 'eager'}`);
+    serverCap = s.ctx;
+    if (contextLimit.dataset.tiers !== s.tiers.join(',')) {
+      contextLimit.replaceChildren(new Option('自动', '0'), ...s.tiers.map(n => new Option(tierName(n), n)));
+      contextLimit.dataset.tiers = s.tiers.join(',');
+      $('maxTokens').max = s.ctx;
+    }
+    showPolicy();
+  } catch (e) {
+    setStatus('', '连接断开');
+  }
+}
+
+function autoGrow() {
+  input.style.height = 'auto';
+  input.style.height = Math.min(input.scrollHeight, 200) + 'px';
+}
+
+async function send() {
+  const text = input.value.trim();
+  if (!text || busy) return;
+  input.value = ''; autoGrow();
+  empty.style.display = 'none';
+  history.push({ role: 'user', content: text });
+  addUser(text);
+  const userEl = thread.lastElementChild;
+  scrollBottom(true);
+
+  const el = addAssistant();
+  const answerEl = el.querySelector('.answer');
+  const thinkEl = el.querySelector('details.think');
+  const thinkBody = el.querySelector('details.think .body');
+  const thinkSummary = el.querySelector('details.think summary');
+  const statsEl = el.querySelector('.stats');
+  let thinkTouched = false;
+  thinkEl.querySelector('summary').addEventListener('click', () => { thinkTouched = true; });
+
+  busy = true;
+  sendBtn.disabled = true;
+  contextLimit.disabled = true;
+  stopBtn.style.display = '';
+  setStatus('busy', '生成中…');
+  abortCtrl = new AbortController();
+
+  const body = {
+    messages: history,
+    session,
+    context_limit: Number(contextLimit.value),
+    strength: $('strength').value,
+    max_tokens: parseInt($('maxTokens').value || '2048', 10),
+    temperature: parseFloat($('temperature').value || '0'),
+    loop_guard: $('loopGuard').checked,
+  };
+
+  let lastAnswer = '', lastReason = '', gotDone = false;
+  try {
+    const resp = await fetch('/api/chat', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body), signal: abortCtrl.signal,
+    });
+    if (!resp.ok) {
+      let msg = 'HTTP ' + resp.status;
+      try { const j = await resp.json(); if (j.error) msg = j.error; } catch (e) {}
+      throw new Error(msg);
+    }
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder('utf-8');
+    let buf = '';
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      let idx;
+      while ((idx = buf.indexOf('\n\n')) >= 0) {
+        const chunk = buf.slice(0, idx); buf = buf.slice(idx + 2);
+        if (!chunk.startsWith('data: ')) continue;
+        const ev = JSON.parse(chunk.slice(6));
+        if (ev.type === 'error') throw new Error(ev.error);
+        if (ev.type === 'prefill') {
+          statsEl.textContent = `读取上下文 ${ev.processed.toLocaleString()} / ${ev.total.toLocaleString()} token`;
+          setStatus('busy', '读取上下文…');
+        } else if (ev.type === 'text') {
+          statsEl.textContent = '';
+          setStatus('busy', '生成中…');
+          lastAnswer = ev.answer || '';
+          lastReason = ev.reasoning || '';
+          if (!lastReason) thinkEl.style.display = 'none';
+          if (ev.reasoning) {
+            thinkEl.style.display = '';
+            thinkBody.textContent = ev.reasoning;
+            thinkSummary.textContent = ev.answer ? `思考过程 · ${ev.reasoning.length} 字` : '思考中…';
+            if (!thinkTouched && !ev.answer) thinkEl.open = true;
+            if (!thinkTouched && ev.answer && thinkEl.open) thinkEl.open = false;
+          }
+          if (ev.answer) {
+            answerEl.innerHTML = render(ev.answer) + '<span class="cursor"></span>';
+          } else {
+            answerEl.innerHTML = '<span class="cursor"></span>';
+          }
+          scrollBottom(false);
+        } else if (ev.type === 'done') {
+          gotDone = true;
+          const s = ev.stats;
+          $('ctxHint').textContent = `上轮 ${s.prompt_tokens + s.tokens} / ${tierName(s.context_tier)} token`;
+          const parts = [
+            `${tierName(s.context_tier)} 档`, `输入 ${s.prompt_tokens}`, `复用 ${s.cached_tokens}`, `生成 ${s.tokens}`,
+            `解码 ${s.decode_tps} tok/s`,
+            `首字 ${s.first_token_s}s`, `显存 ${s.vram_gb} GB`,
+          ];
+          if (s.repairs) parts.push(`循环修复 ${s.repairs} 次`);
+          if (s.loop_stopped) parts.push('检测到持续循环，已停止');
+          if (ev.stop_reason === 'length') parts.push(s.budget < body.max_tokens ? '已达上下文上限' : '已达生成上限');
+          statsEl.innerHTML = parts.map(p => `<span>${esc(p)}</span>`).join('');
+        }
+      }
+    }
+  } catch (err) {
+    if (err.name === 'AbortError') {
+      statsEl.innerHTML = '<span class="warn">已手动停止</span>';
+    } else {
+      statsEl.innerHTML = `<span class="warn">出错：${esc(err.message || String(err))}</span>`;
+    }
+  } finally {
+    answerEl.innerHTML = render(lastAnswer) || (lastReason ? '' : '<span style="color:var(--faint)">（没有生成内容）</span>');
+    if (!gotDone && lastReason && !lastAnswer) {
+      thinkEl.open = true;
+      statsEl.innerHTML = (statsEl.innerHTML || '') + '<span class="warn">token 预算在思考阶段用完，可调大「最大生成」</span>';
+    }
+    if (session === body.session) {
+      if (lastAnswer.trim()) history.push({ role: 'assistant', content: lastAnswer });
+      else if (lastReason.trim()) history.push({ role: 'assistant', content: '(未给出最终回答)' });
+      else if (!gotDone) {
+        history.pop();
+        if (!input.value) { input.value = text; autoGrow(); userEl.remove(); }
+      }
+    }
+    busy = false;
+    sendBtn.disabled = false;
+    contextLimit.disabled = false;
+    stopBtn.style.display = 'none';
+    abortCtrl = null;
+    refreshStatus();
+    scrollBottom(false);
+    input.focus();
+  }
+}
+
+function stop() {
+  if (abortCtrl) abortCtrl.abort();
+}
+
+function newChat() {
+  if (busy) { stop(); }
+  history = [];
+  session = crypto.randomUUID();
+  $('ctxHint').textContent = '';
+  thread.innerHTML = '';
+  empty.style.display = '';
+  refreshStatus();
+  input.focus();
+}
+
+sendBtn.addEventListener('click', send);
+stopBtn.addEventListener('click', stop);
+$('newBtn').addEventListener('click', newChat);
+contextLimit.addEventListener('change', showPolicy);
+input.addEventListener('input', autoGrow);
+input.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); }
+});
+document.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => {
+  input.value = c.textContent.trim(); autoGrow(); send();
+}));
+refreshStatus();
+setInterval(() => { if (!busy) refreshStatus(); }, 5000);
+input.focus();
+</script>
+</body>
+</html>

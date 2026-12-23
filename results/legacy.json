@@ -1,0 +1,53 @@
+{
+  "credit": "Powered by Loyal Puli 30B by Loyal (https://loyal.ai)",
+  "gpu": "NVIDIA GeForce RTX 5070 Ti Laptop GPU",
+  "torch": "2.13.0+cu130",
+  "backend": "legacy",
+  "context": 8192,
+  "prefill_chunk": 512,
+  "budget": 96,
+  "input_text_sha256": "bf94b354f187b4182a5ec5236108dad304afb05bfdec2c33d8391a3fd344647a",
+  "warmup": {
+    "prompt_tokens": 4097,
+    "output_tokens": 69,
+    "first_s": 10.365143,
+    "decode_s": 9.572815,
+    "decode_tps": 7.103,
+    "peak_allocated_bytes": 8137202176,
+    "output_ids_sha256": "060e4f5b480cac9f24664dd6bb3a564f79c9f0051ee37767cce6b484f39edd6d",
+    "answer": "MAPLE-734"
+  },
+  "runs": [
+    {
+      "prompt_tokens": 4097,
+      "output_tokens": 69,
+      "first_s": 10.14186,
+      "decode_s": 9.620948,
+      "decode_tps": 7.068,
+      "peak_allocated_bytes": 8137202176,
+      "output_ids_sha256": "060e4f5b480cac9f24664dd6bb3a564f79c9f0051ee37767cce6b484f39edd6d",
+      "answer": "MAPLE-734"
+    },
+    {
+      "prompt_tokens": 4097,
+      "output_tokens": 69,
+      "first_s": 10.233782,
+      "decode_s": 9.597113,
+      "decode_tps": 7.085,
+      "peak_allocated_bytes": 8137202176,
+      "output_ids_sha256": "060e4f5b480cac9f24664dd6bb3a564f79c9f0051ee37767cce6b484f39edd6d",
+      "answer": "MAPLE-734"
+    },
+    {
+      "prompt_tokens": 4097,
+      "output_tokens": 69,
+      "first_s": 10.23568,
+      "decode_s": 9.642245,
+      "decode_tps": 7.052,
+      "peak_allocated_bytes": 8137202176,
+      "output_ids_sha256": "060e4f5b480cac9f24664dd6bb3a564f79c9f0051ee37767cce6b484f39edd6d",
+      "answer": "MAPLE-734"
+    }
+  ],
+  "median_tps": 7.068
+}
